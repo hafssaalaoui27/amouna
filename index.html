@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Amouna</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0a0158; /* Deep purple/black like the club photo */
+            --accent-color: #ff0000c7; /* Sunset orange */
+            --text-color: #ffffff;
+            --glass-bg: rgba(13, 6, 47, 0.777);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: linear-gradient(to bottom, #181342, #3c367d, #35355c);
+            color: var(--text-color);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* UTILS */
+        .hidden { display: none; }
+        .flex-center { display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .screen { min-height: 100vh; width: 100%; position: absolute; top: 0; left: 0; transition: opacity 1s ease; }
+        
+        /* SCREEN 1: THE GATEKEEPER */
+        #gatekeeper { z-index: 10; background: #000; }
+        .cursor { display: inline-block; width: 10px; height: 20px; background: #0f0; animation: blink 1s infinite; }
+        .terminal-text { font-family: 'Courier New', monospace; font-size: 1.5rem; margin-bottom: 2rem; }
+        .btn-group { gap: 20px; display: flex; }
+        
+        button {
+            padding: 12px 30px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: var(--glass-bg);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            cursor: pointer;
+            border-radius: 30px;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        button:hover { background: var(--accent-color); border-color: var(--accent-color); transform: scale(1.05); }
+
+        /* SCREEN 2: THE GALLERY */
+        #gallery { z-index: 5; opacity: 0; pointer-events: none; padding: 40px 20px; }
+        .photo-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        .polaroid {
+            background: white;
+            padding: 10px 10px 40px 10px;
+            color: black;
+            width: 200px;
+            transform: rotate(-5deg);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s;
+            position: relative;
+        }
+        .polaroid img { width: 100%; border-radius: 2px; }
+        .polaroid:nth-child(even) { transform: rotate(3deg); margin-top: 30px; }
+        .polaroid:hover { transform: scale(1.1) rotate(0deg); z-index: 10; }
+        .caption {
+            font-family: 'Caveat', cursive;
+            font-size: 1.5rem;
+            position: absolute;
+            bottom: 5px;
+            width: 100%;
+            text-align: center;
+            color: #333;
+        }
+
+        /* SCREEN 3: THE PLAYLIST */
+        .playlist-wrapper {
+            background: rgba(0,0,0,0.3);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+            margin-bottom: 100px; /* Space for scroll */
+        }
+        .song-row {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+        }
+        .song-title span { transition: all 1s ease; opacity: 0.7; }
+        .highlight {
+            color: #ff4d4d;
+            font-weight: bold;
+            font-size: 1.3rem;
+            text-shadow: 0 0 15px #ff4d4d;
+            opacity: 1 !important;
+        }
+        .dimmed { opacity: 0.1 !important; filter: blur(1px); }
+        
+        /* SCREEN 4: THE FINAL QUESTION */
+        #final-question {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            display: none;
+            opacity: 0;
+        }
+        h1.big-q { font-size: 3rem; text-align: center; margin-bottom: 2rem; font-family: 'Caveat', cursive; }
+        
+        #no-btn { position: relative; }
+
+        /* SUCCESS VIDEO */
+        .video-container { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            z-index: 200; display: none; background: black;
+        }
+        video { width: 100%; height: 100%; object-fit: cover; opacity: 0.6; }
+        .final-msg {
+            position: absolute; top: 50%; left: 50%; 
+            transform: translate(-50%, -50%); 
+            text-align: center; z-index: 201;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div id="gatekeeper" class="screen flex-center">
+        <div class="terminal-text">System Check: Wach 7na pipl? <span class="cursor"></span></div>
+        <div class="btn-group">
+            <button id="btn-pipl">Yes, obviously.</button>
+            <button id="btn-not-pipl">No, we are different.</button>
+        </div>
+    </div>
+
+    <div id="gallery" class="screen flex-center" style="position: relative; height: auto; min-height: 100vh;">
+        
+        <h2 style="margin: 50px 0 30px; text-align: center; font-weight: 300;">My Wou. My Herat.</h2>
+
+        <div class="photo-container">
+            <div class="polaroid">
+                <img src="assets/img1.jpg" alt="Amouna">
+                <div class="caption">The baddest</div>
+            </div>
+            <div class="polaroid">
+                <img src="assets/img2.jpg" alt="My baby">
+                <div class="caption"> My fav smile </div>
+            </div>
+            <div class="polaroid">
+                <img src="assets/img3.jpg" alt="Beach">
+                <div class="caption">You light up my wou</div>
+            </div>
+            <div class="polaroid">
+                <img src="assets/img4.jpg" alt="Ethereal">
+                <div class="caption">gahdamn</div>
+            </div>
+        </div>
+
+        <div class="playlist-wrapper">
+            <div style="margin-bottom: 20px; font-size: 0.9rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 2px;">Your Valentine's Playlist</div>
+            <div id="playlist-container">
+                </div>
+            <br>
+            <div style="text-align: center;">
+                <button id="decrypt-btn" style="background: white; color: black;">Decrypt Message</button>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px; padding: 20px; background: rgba(0,0,0,0.3); border-radius: 20px; max-width: 400px; width: 90%; backdrop-filter: blur(10px);">
+            <p style="margin-bottom: 15px; font-size: 1rem; opacity: 0.8;">Scan this QR code to listen to the playlist on Spotify:</p>
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://open.spotify.com/playlist/59Z9CAFa1Ih2sReJKNqyNI?si=oheofS8_S06umi9nA5-yGw" alt="Spotify Playlist QR Code" style="border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+        </div>
+    </div>
+
+    <div id="final-question" class="flex-center">
+        <h1 class="big-q">Can I take you on a date?</h1>
+        <div class="btn-group">
+            <button id="yes-btn" style="font-size: 1.5rem; padding: 15px 40px; background: #ff4b1f; border: none;">YES</button>
+            <button id="no-btn" style="font-size: 1.5rem; padding: 15px 40px;">No</button>
+        </div>
+    </div>
+
+    <div class="video-container" id="success-video">
+        <video autoplay loop muted playsinline>
+            <source src="assets/video.mp4" type="video/mp4">
+        </video>
+        <div class="final-msg">
+            <h1 style="font-family: 'Caveat'; font-size: 4rem; text-shadow: 0 5px 15px rgba(0,0,0,0.8);"> Thank You My Lou </h1>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA: THE PLAYLIST ---
+        // BRO: REPLACE THESE WITH YOUR ACTUAL SONGS SO THE FIRST LETTERS MATCH!
+        // The message is: I LOVE YOU AMOUNA CAN I TAKE YOU ON A DATE
+        const secretMessageSongs = [
+            "i think about you all the time", // I
+            "Love song", // L
+            "Opera House", // O
+            "Venice Bitch", // V
+            "Everybody Here Wants You", // E
+            "You", // Y
+            "Only in My Dreams", // O
+            "Ur", // U
+            "All Night", // A
+            "Margaret", // M
+            "Only Our Love", // O
+            "Uuuu", // U
+            "No body New", // N
+            "Another One", // A
+            "Cayendo (Side A - Acoustic)", // C
+            "All I Really Want Is You", // A
+            "Nothing compares", // N
+            "Ivy", // I
+            "Talk", // T
+            "A Soulmate Who Wasn't Meant To Be", // A
+            "K.", // K
+            "Every Breath You Take", // E
+            "You Know Wassup", // Y
+            "Out of Time", // O
+            "Unstoppable", // U
+            "Over The Moon", // O
+            "Night Changes", // N
+            "Ahwak", // A
+            "Dreaming of You", // D
+            "About You", // A
+            "Thinking Bout You", // T
+            "Every Little Thing She Does Is Magic" // E
+        ];
+
+        // --- RENDER PLAYLIST ---
+        const playlistContainer = document.getElementById('playlist-container');
+        secretMessageSongs.forEach(song => {
+            const row = document.createElement('div');
+            row.className = 'song-row';
+            
+            // Split title into letters for animation
+            const firstLetter = `<span class='first-letter'>${song.charAt(0)}</span>`;
+            const rest = song.slice(1).split('').map(char => `<span>${char}</span>`).join('');
+            
+            row.innerHTML = `<div class='song-title'>${firstLetter}${rest}</div>`;
+            playlistContainer.appendChild(row);
+        });
+        
+        const text = "There are faces that will remain etched in my memory, bearing smiles that light up cities; yours has lit up my life.";
+        // --- INTERACTION 1: GATEKEEPER ---
+        const btnPipl = document.getElementById('btn-pipl');
+        const btnNotPipl = document.getElementById('btn-not-pipl');
+
+        btnPipl.addEventListener('click', () => {
+            alert("Dat don't make sense");
+            // Shake animation
+            gsap.to(btnPipl, {x: 10, duration: 0.1, repeat: 5, yoyo: true});
+        });
+
+        btnNotPipl.addEventListener('click', () => {
+            gsap.to("#gatekeeper", { opacity: 0, duration: 1, onComplete: () => {
+                document.getElementById('gatekeeper').style.display = 'none';
+                document.getElementById('gallery').style.opacity = 1;
+                document.getElementById('gallery').style.pointerEvents = 'all';
+                
+                // Animate Polaroids entering
+                gsap.from(".polaroid", { y: 100, opacity: 0, stagger: 0.2, duration: 1, ease: "back.out(1.7)" });
+            }});
+        });
+
+        // --- INTERACTION 2: DECRYPT ---
+        document.getElementById('decrypt-btn').addEventListener('click', () => {
+            const tl = gsap.timeline();
+
+            // 1. Scroll to playlist if needed
+            playlistContainer.scrollIntoView({behavior: "smooth", block: "center"});
+
+            // 2. Dim non-first letters
+            tl.to(".song-title span:not(.first-letter)", {
+                opacity: 0.1,
+                filter: "blur(2px)",
+                duration: 1.5,
+                stagger: 0.01
+            });
+
+            // 3. Highlight first letters
+            tl.to(".first-letter", {
+                color: "#ff4d4d",
+                fontWeight: "bold",
+                scale: 1.5,
+                textShadow: "0 0 15px rgba(255, 77, 77, 0.8)",
+                duration: 1,
+                stagger: 0.05
+            });
+
+            // 4. Reveal Final Question after reading time
+            tl.to("#final-question", {
+                display: "flex",
+                opacity: 1,
+                duration: 1,
+                delay: 2 // Give her 2 seconds to read the message
+            });
+        });
+
+        // --- INTERACTION 3: THE CHASE (NO BUTTON) ---
+        const noBtn = document.getElementById('no-btn');
+        const yesBtn = document.getElementById('yes-btn');
+
+        noBtn.addEventListener('mouseover', () => {
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+            noBtn.style.position = 'absolute';
+            noBtn.style.left = `${x}px`;
+            noBtn.style.top = `${y}px`;
+        });
+
+        // --- SUCCESS ---
+        yesBtn.addEventListener('click', () => {
+            // Confetti
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            // Show Video Overlay
+            setTimeout(() => {
+                const vidContainer = document.getElementById('success-video');
+                vidContainer.style.display = 'block';
+                // Trigger play manually just in case autoplay is blocked
+                vidContainer.querySelector('video').play(); 
+            }, 1000);
+        });
+
+    </script>
+</body>
+</html>
